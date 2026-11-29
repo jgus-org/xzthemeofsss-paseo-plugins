@@ -496,7 +496,7 @@ export function installQuoteComposer(options: { owner: InstallationOwner; discov
           element.setAttribute("contenteditable", "true"); element.setAttribute("aria-readonly", "true");
           element.addEventListener("beforeinput", (event) => { event.preventDefault(); event.stopPropagation(); }, true);
           const button = document.createElement("button"); button.type = "button";
-          button.style.cssText = `position:absolute;pointer-events:auto;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid #e8eddf;background:#a7c080;color:#fff;border-radius:999px 999px 999px 0;min-width:${SOURCE_BADGE_SIZE}px;height:${SOURCE_BADGE_SIZE}px;font:500 13px/1 var(--quote-font,system-ui);padding:0 6px;box-shadow:0 1px 2px #0003;cursor:pointer`;
+          button.style.cssText = `position:absolute;pointer-events:auto;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:var(--quote-fg);color:var(--quote-bg);border-radius:999px 999px 999px 0;min-width:${SOURCE_BADGE_SIZE}px;height:${SOURCE_BADGE_SIZE}px;font:500 13px/1 var(--quote-font,system-ui);padding:0 6px;box-shadow:0 1px 2px #0003;cursor:pointer`;
           button.addEventListener("click", () => openEditor(projection, entry.item.id, projection.button));
           palette(element, projection.binding.input);
           element.append(button); document.body.append(element);
