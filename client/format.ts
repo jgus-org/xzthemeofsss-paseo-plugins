@@ -1,7 +1,11 @@
 /**
  * Text shaping shared by the selection bar and the side chat. Pure functions:
- * no DOM, no React Native, so both runtimes can import them.
+ * no DOM, no React Native, so both runtimes can import them. Locale strings are
+ * passed in, never discovered from the host.
  */
+
+import { annotationCopy } from "./copy";
+import type { SettingsLocale } from "./settings-language";
 
 export interface QuoteSource {
   /** Markdown when the host could serialize the selection, rendered text otherwise. */
@@ -42,13 +46,13 @@ export function encodeAnnotation(annotation: Annotation): { text: string; subtit
     : { text: annotation.quote };
 }
 
-export function decodeAnnotation(item: { text: string; subtitle?: string }):
+export function decodeAnnotation(item: { text: string; subtitle?: string }, locale: SettingsLocale = "en"):
   | { kind: "editable"; annotation: Annotation }
   | { kind: "invalid"; reason: string } {
   if (item.subtitle === undefined) return { kind: "editable", annotation: { quote: item.text, comment: "" } };
   const suffix = `\n\n${item.subtitle}`;
   if (!item.subtitle.length || !item.text.endsWith(suffix)) {
-    return { kind: "invalid", reason: "此引用的评论格式无法安全编辑，原内容已保留。" };
+    return { kind: "invalid", reason: annotationCopy[locale].status.commentFormatUnsafe };
   }
   return { kind: "editable", annotation: { quote: item.text.slice(0, -suffix.length), comment: item.subtitle } };
 }
@@ -124,8 +128,8 @@ function clip(text: string, limit: number): string {
 }
 
 /** Short, single-line side chat title from the question. */
-export function sideChatTitle(question: string): string {
+export function sideChatTitle(question: string, locale: SettingsLocale = "en"): string {
   const line = question.trim().split("\n")[0] ?? "";
   const short = line.length > 48 ? `${line.slice(0, 47)}…` : line;
-  return `Side chat: ${short || "quote"}`;
+  return annotationCopy[locale].side.sideChatTitle(short);
 }

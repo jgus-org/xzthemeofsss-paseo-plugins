@@ -1,7 +1,9 @@
 import { settingsRpc } from "@getpaseo/plugin";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { z } from "zod";
-import { annotationLabels, annotationValuesSchema, preferences, type AnnotationKind, type AnnotationValues } from "../shared/preferences";
+import { annotationValuesSchema, preferences, type AnnotationKind, type AnnotationValues } from "../shared/preferences";
+import { annotationCopy } from "./copy";
+import type { SettingsLanguage } from "./settings-language";
 
 export type PreferenceState = { status: "loading" } | { status: "ready"; values: AnnotationValues } | { status: "error"; error: string };
 export interface AnnotationPreferences {
@@ -14,9 +16,10 @@ export interface AnnotationPreferences {
   dispose(): void;
 }
 const resultSchema = z.discriminatedUnion("status", [z.object({ status: z.literal("ready"), values: annotationValuesSchema, revision: z.string() }), z.object({ status: z.literal("invalid"), error: z.string(), revision: z.string() })]);
-export function createAnnotationPreferences(client: Pick<PluginClientContext, "rpc">): AnnotationPreferences {
+export function createAnnotationPreferences(client: Pick<PluginClientContext, "rpc">, language?: SettingsLanguage): AnnotationPreferences {
   let state: PreferenceState = { status: "loading" }, pending: Promise<void> | null = null, generation = 0, disposed = false;
   const listeners = new Set<() => void>();
+  const copy = () => annotationCopy[language?.getSnapshot() ?? "en"];
   const publish = (next: PreferenceState) => { if (!disposed) { state = next; for (const listener of listeners) listener(); } };
   const refresh = () => {
     if (disposed) return Promise.resolve();
@@ -39,9 +42,9 @@ export function createAnnotationPreferences(client: Pick<PluginClientContext, "r
       for (let attempt = 0; attempt < 2; attempt++) {
         const before = generation; await refresh();
         if (before !== generation) continue;
-        return enabled(kind) ? { allowed: true } : { allowed: false, reason: state.status === "error" ? `注释设置读取失败：${state.error}。请在插件设置中重试。` : state.status === "loading" ? "正在读取注释设置，请稍后重试。" : `${annotationLabels[kind]}注释已关闭，可在插件设置中开启。` };
+        return enabled(kind) ? { allowed: true } : { allowed: false, reason: state.status === "error" ? copy().status.preferenceReadError(state.error) : state.status === "loading" ? copy().status.preferenceLoading : copy().status.preferenceDisabled(copy().kinds[kind]) };
       }
-      return { allowed: false, reason: "注释设置正在变化，请重试。" };
+      return { allowed: false, reason: copy().status.preferenceChanging };
     },
     subscribe(listener) { if (disposed) return () => {}; listeners.add(listener); return () => { listeners.delete(listener); }; },
     dispose() { disposed = true; generation++; listeners.clear(); },

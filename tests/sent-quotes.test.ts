@@ -73,7 +73,7 @@ for (const provider of ["quote", "quote-notes"]) {
     try {
       await tick();
       const { element, shadow, button, panel } = controls(f);
-      assert.equal(button.textContent, "1 条注释");
+      assert.equal(button.textContent, "1 annotation");
       assert.equal(element.nextSibling, native); assert.equal(native.nextSibling, footer);
       assert.equal(f.doc.querySelector('[data-paseo-sent-quotes="popup"]')!.parentElement, f.doc.body);
       assert.equal(native.style.display, ""); assert.equal(frames[0].style.display, "none"); assert.equal(frames[1].style.display, "");
@@ -98,7 +98,7 @@ test("quote-only rows hide empty native shell reversibly, and numbered disclosur
   const dispose = f.install();
   try {
     await tick(); const { element, shadow, button, panel } = controls(f);
-    assert.equal(native.style.display, "none"); assert.equal(button.textContent, "2 条注释");
+    assert.equal(native.style.display, "none"); assert.equal(button.textContent, "2 annotations");
     button.dispatchEvent(new f.dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true }));
     assert.equal(panel.hidden, false); assert.equal(shadow.activeElement, panel); assert.equal(panel.tabIndex, -1); assert.deepEqual([...shadow.querySelectorAll("pre")].map((pre) => pre.textContent), [quote().text, second.text]);
     assert.match(shadow.querySelectorAll(".entry-head")[1].textContent!, /^2\. /);
@@ -219,7 +219,7 @@ for (const failure of ["unavailable", "denied"] as const) {
     try {
       await tick(); const { shadow, button } = controls(f); button.click();
       const copy = shadow.querySelector<HTMLButtonElement>(".copy")!; copy.click(); await tick();
-      assert.equal(copy.textContent, failure === "unavailable" ? "请选择全文复制" : "复制失败");
+      assert.equal(copy.textContent, failure === "unavailable" ? "Select the text to copy" : "Copy failed");
       assert.equal(shadow.querySelector("pre")!.textContent, quote().text);
     } finally { dispose(); await f.close(); }
   });

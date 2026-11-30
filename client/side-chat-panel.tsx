@@ -1,6 +1,6 @@
 import { type PluginAgentPanelProps, useAgent, usePaseo } from "@getpaseo/plugin/client";
 import { ScrollView, TextInput } from "@getpaseo/plugin/client/react-native";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
 import {
   Platform,
   Pressable,
@@ -10,7 +10,9 @@ import {
   type TextInputKeyPressEventData,
 } from "react-native";
 import { readTurns } from "./actions";
+import { annotationCopy } from "./copy";
 import type { ChatTurn } from "./format";
+import { englishSettingsLocale, sharedSettingsLanguage } from "./settings-language";
 
 const MONO = Platform.select({
   web: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -59,6 +61,9 @@ function message(cause: unknown): string {
 }
 
 export function SideChatPanel({ theme, layout, agentId, navigation }: PluginAgentPanelProps) {
+  const language = sharedSettingsLanguage();
+  const locale = useSyncExternalStore(language.subscribe, language.getSnapshot, englishSettingsLocale);
+  const copy = annotationCopy[locale].side;
   const paseo = usePaseo();
   const agent = useAgent(agentId, (snapshot) => ({
     status: snapshot.status,
@@ -224,17 +229,17 @@ export function SideChatPanel({ theme, layout, agentId, navigation }: PluginAgen
     <View style={styles.screen}>
       <View style={styles.header}>
         <Text style={styles.title} numberOfLines={1}>
-          {agent?.title ?? "Side chat"}
+          {agent?.title ?? copy.sideChatTitleFallback}
         </Text>
-        {running ? <Text style={styles.status}>Thinking…</Text> : null}
+        {running ? <Text style={styles.status}>{copy.thinking}</Text> : null}
         {navigation ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open the side chat as a tab"
+            accessibilityLabel={copy.openAsTabAria}
             onPress={() => navigation.openAgent({ agentId })}
             style={styles.link}
           >
-            <Text style={styles.linkText}>Open as tab</Text>
+            <Text style={styles.linkText}>{copy.openAsTab}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -245,7 +250,7 @@ export function SideChatPanel({ theme, layout, agentId, navigation }: PluginAgen
         contentContainerStyle={styles.listContent}
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
       >
-        {turns === null ? <Text style={styles.muted}>Loading…</Text> : null}
+        {turns === null ? <Text style={styles.muted}>{copy.loadingTurns}</Text> : null}
         {turns?.map((turn, index) => (
           <View key={index} style={turn.role === "user" ? styles.userTurn : styles.assistantTurn}>
             {renderBlocks(turn.text)}
@@ -260,7 +265,7 @@ export function SideChatPanel({ theme, layout, agentId, navigation }: PluginAgen
           value={draft}
           onChangeText={setDraft}
           onKeyPress={onKeyPress}
-          placeholder="Ask a follow-up…"
+          placeholder={copy.followUpPlaceholder}
           placeholderTextColor={theme.colors.foregroundMuted}
           multiline
           editable={!sending}
@@ -268,13 +273,13 @@ export function SideChatPanel({ theme, layout, agentId, navigation }: PluginAgen
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send to the side chat"
+          accessibilityLabel={copy.sendAria}
           accessibilityState={{ disabled: !canSend }}
           disabled={!canSend}
           onPress={() => void send()}
           style={[styles.send, !canSend && { opacity: 0.45 }]}
         >
-          <Text style={styles.sendText}>Send</Text>
+          <Text style={styles.sendText}>{copy.send}</Text>
         </Pressable>
       </View>
     </View>

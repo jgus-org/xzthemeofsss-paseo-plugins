@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { annotationCopy } from "./copy";
 import { decodeAnnotation } from "./format";
+import type { SettingsLocale } from "./settings-language";
 
 const name = z.string().min(1).max(2048);
 const integer = z.number().int().nonnegative();
@@ -25,13 +27,14 @@ const envelope = z.object({ v: z.literal(1), origin: externalOriginSchema, prefi
 const FRAGMENT = "paseo-annotation=";
 export const MAX_LOCATOR_LENGTH = 16_384;
 
-export function encodeExternal(snapshot: ExternalSnapshot, sourceUrl: string): { url: string; text: string } {
+export function encodeExternal(snapshot: ExternalSnapshot, sourceUrl: string, locale: SettingsLocale = "en"): { url: string; text: string } {
   const url = new URL(sourceUrl);
   const source = externalOriginSchema.parse(snapshot.origin);
+  // Persisted in the quote text and in the fragment envelope; the decode regex must track it exactly.
   const prefix = `引用来源：${snapshot.title.slice(0, 128)}\n\n`;
   const suffix = "";
   const fragment = `${FRAGMENT}${encodeURIComponent(JSON.stringify({ v: 1, origin: source, prefix, suffix }))}`;
-  if (fragment.length > MAX_LOCATOR_LENGTH) throw new Error("原文定位信息过长，注释未添加。");
+  if (fragment.length > MAX_LOCATOR_LENGTH) throw new Error(annotationCopy[locale].status.locatorTooLong);
   url.hash = fragment;
   return { url: url.href, text: prefix + snapshot.text + suffix };
 }
@@ -55,8 +58,8 @@ export function decodeExternal(item: { url: string; text: string; subtitle?: str
   } catch { return { kind: "invalid", reason: "原文定位信息无法验证，已保留完整引用。" }; }
 }
 
-export function fingerprint(text: string): Promise<z.infer<typeof version>> {
-  if (!globalThis.crypto?.subtle) throw new Error("当前客户端无法验证原文指纹，请使用安全连接。现在无法添加原文注释。");
+export function fingerprint(text: string, locale: SettingsLocale = "en"): Promise<z.infer<typeof version>> {
+  if (!globalThis.crypto?.subtle) throw new Error(annotationCopy[locale].status.fingerprintUnavailable);
   const bytes = new TextEncoder().encode(text);
   return crypto.subtle.digest("SHA-256", bytes).then((hash) => ({ algorithm: "sha256", digest: Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("") }));
 }
