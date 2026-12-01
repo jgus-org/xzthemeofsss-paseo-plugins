@@ -440,8 +440,8 @@ export function installSelectionBar(client: PluginClientContext, preferences?: A
 }
 
 function installOwnedSelectionBar(client: PluginClientContext, owner: InstallationOwner, preferences?: AnnotationPreferences, language?: SettingsLanguage): () => void {
- const quotes = installQuoteComposer({ owner, preferences });
- const removeSentQuotes = installSentQuotes({ owner });
+ const quotes = installQuoteComposer({ owner, preferences, language });
+ const removeSentQuotes = installSentQuotes({ owner, language });
  const host = document.createElement("div");
  host.setAttribute("data-paseo-quote", "");
  host.setAttribute("contenteditable", "true");
@@ -621,7 +621,7 @@ function installOwnedSelectionBar(client: PluginClientContext, owner: Installati
   field.readOnly = true;
   button("ask").disabled = true;
   button("cancel").disabled = true;
-  void startSideChat(client.paseo, { agentId, quote: formatQuote(current.snapshot.source), question: field.value }).then((side) => {
+  void startSideChat(client.paseo, { agentId, quote: formatQuote(current.snapshot.source), question: field.value }, language?.getSnapshot() ?? "en").then((side) => {
    if (disposed) return;
    client.openPanel("side-chat", { workspaceId: side.workspaceId, agentId: side.agentId, location: "explorer" });
    hide();

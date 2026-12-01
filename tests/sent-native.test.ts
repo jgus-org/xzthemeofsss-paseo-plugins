@@ -31,7 +31,7 @@ test("installed Paseo bundle resolves and validates original native UserMessage/
   const message = nativeExports(ids.message), attachment = nativeExports(ids.attachment);
   const native = inspectSentNative(message, attachment);
   assert.equal(native.user, message.UserMessage); assert.equal(native.frame, attachment.AttachmentFrame); assert.equal(native.label, attachment.AttachmentLabel);
-  assert.throws(() => resolveModuleIds(bundle + bundle, SENT_MODULES), /不明确/);
+  assert.throws(() => resolveModuleIds(bundle + bundle, SENT_MODULES), /contract in this Paseo build is unclear/);
   assert.throws(() => inspectSentNative({ ...message, UserMessage: memo(() => null) }, attachment), /已变化/);
   assert.throws(() => inspectSentNative(message, { ...attachment, AttachmentLabel: () => null }), /已变化/);
   assert.match(bundlePath, /index-.*\.js$/);

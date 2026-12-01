@@ -78,3 +78,13 @@ export function createSettingsLanguage(): SettingsLanguage {
     },
   };
 }
+
+let sharedSettings: SettingsLanguage | undefined;
+
+export function sharedSettingsLanguage(): SettingsLanguage {
+  if (!sharedSettings) {
+    const instance = createSettingsLanguage();
+    sharedSettings = { getSnapshot: instance.getSnapshot, subscribe: instance.subscribe, dispose() {} };
+  }
+  return sharedSettings;
+}

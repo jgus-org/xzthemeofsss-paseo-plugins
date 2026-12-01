@@ -1,5 +1,7 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { annotationCopy } from "./copy";
 import { buildSideChatSystemPrompt, sideChatTitle, type ChatTurn } from "./format";
+import type { SettingsLocale } from "./settings-language";
 
 type PaseoApi = PluginClientContext["paseo"];
 type AgentHandle = ReturnType<PaseoApi["agents"]["ref"]>;
@@ -17,13 +19,15 @@ export interface SideChat {
 export async function startSideChat(
   paseo: PaseoApi,
   input: { agentId: string; quote: string; question: string },
+  locale: SettingsLocale = "en",
 ): Promise<SideChat> {
+  const copy = annotationCopy[locale];
   const parent = paseo.agents.ref(input.agentId);
   const [refetched, turns] = await Promise.all([parent.refresh(), readTurns(parent, 120)]);
   const snapshot = refetched?.agent ?? parent.current();
-  if (!snapshot) throw new Error("The main chat is not available.");
+  if (!snapshot) throw new Error(copy.side.mainChatUnavailable);
   const workspaceId = snapshot.workspaceId;
-  if (!workspaceId) throw new Error("The main chat has no workspace.");
+  if (!workspaceId) throw new Error(copy.side.mainChatNoWorkspace);
 
   const model = snapshot.model ?? snapshot.runtimeInfo?.model ?? null;
   const child = await paseo.workspaces.ref(workspaceId).agents.create({
@@ -34,7 +38,7 @@ export async function startSideChat(
       systemPrompt: buildSideChatSystemPrompt(turns, input.quote),
     },
     parent: input.agentId,
-    title: sideChatTitle(input.question),
+    title: sideChatTitle(input.question, locale),
     prompt: `${input.quote}\n\n${input.question.trim()}`,
   });
   return { agentId: child.id, workspaceId };
